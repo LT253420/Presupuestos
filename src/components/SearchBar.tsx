@@ -39,9 +39,6 @@ interface SearchBarProps {
   // Valor controlado (si el padre maneja el estado)
   value?: string;
 
-  // Funcion ejecutada al presionar Enter
-  onEnter?: () => void;
-
   // Funcion ejecutada cuando cambia el texto
   onChange?: (value: string) => void;
 
@@ -70,7 +67,6 @@ interface SearchBarProps {
  */
 export const SearchBar: React.FC<SearchBarProps> = ({
   value: controlledValue,
-  onEnter,
   onChange,
   onSearch,
   placeholder = 'Buscar falla...',
@@ -106,38 +102,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
    * Filtra las sugerencias que coinciden con el valor actual.
    * Limita a 6 resultados para no mostrar lista muy larga.
    */
-const filteredSuggestions = suggestions.filter((s) => {
+  const filteredSuggestions = suggestions.filter((s) =>
+    s.toLowerCase().includes(value.toLowerCase())
+  ).slice(0, 6);
 
-  const texto = value
-    .toLowerCase()
-    .trim();
-
-
-  const sugerencia = s
-    .toLowerCase()
-    .trim();
-
-
-  // Coincidencia normal
-  if (sugerencia.includes(texto)) {
-    return true;
-  }
-
-
-  // Separar modelos con /
-  const variantes = sugerencia
-    .split("/")
-    .map(v => v.trim());
-
-
-  // Buscar dentro de cada variante
-  return variantes.some(v =>
-    v.includes(texto)
-  );
-
-
-})
-.slice(0, );
   /**
    * HANDLECHANGE
    * ============
@@ -182,11 +150,8 @@ const filteredSuggestions = suggestions.filter((s) => {
    * RENDER
    * ======
    */
-        return (
-          <div className={cn(
-        'relative z-50',
-        fullWidth && 'w-full'
-      )}>
+  return (
+    <div className={cn('relative', fullWidth && 'w-full')}>
       {/* INPUT CONTAINER */}
       <div className="relative">
         {/* ICONO DE LUPA */}
@@ -205,58 +170,23 @@ const filteredSuggestions = suggestions.filter((s) => {
           onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
           // NAVEGACION CON TECLADO
           onKeyDown={(e) => {
-
-  if (e.key === 'ArrowDown') {
-
-    setActiveSuggestion((prev) =>
-      prev < filteredSuggestions.length - 1
-        ? prev + 1
-        : prev
-    );
-
-
-  } else if (e.key === 'ArrowUp') {
-
-
-    setActiveSuggestion((prev) =>
-      prev > 0
-        ? prev - 1
-        : prev
-    );
-
-
-  } else if (e.key === 'Enter') {
-
-
-    e.preventDefault();
-
-
-    // Si hay una sugerencia seleccionada
-    if (activeSuggestion >= 0) {
-
-      handleChange(
-        filteredSuggestions[activeSuggestion]
-      );
-
-      setShowSuggestions(false);
-
-    }
-
-
-    // Ejecutar acción del padre
-    onEnter?.();
-
-
-
-  } else if (e.key === 'Escape') {
-
-
-    setShowSuggestions(false);
-
-
-  }
-
-}}
+            if (e.key === 'ArrowDown') {
+              // Mover hacia abajo en sugerencias
+              setActiveSuggestion((prev) =>
+                prev < filteredSuggestions.length - 1 ? prev + 1 : prev
+              );
+            } else if (e.key === 'ArrowUp') {
+              // Mover hacia arriba en sugerencias
+              setActiveSuggestion((prev) => (prev > 0 ? prev - 1 : prev));
+            } else if (e.key === 'Enter' && activeSuggestion >= 0) {
+              // Seleccionar sugerencia activa
+              handleChange(filteredSuggestions[activeSuggestion]);
+              setShowSuggestions(false);
+            } else if (e.key === 'Escape') {
+              // Cerrar sugerencias
+              setShowSuggestions(false);
+            }
+          }}
           placeholder={placeholder}
           autoFocus={autoFocus}
           className={cn(
@@ -265,8 +195,7 @@ const filteredSuggestions = suggestions.filter((s) => {
             'border-2 border-[var(--border-color)] rounded-xl',
             'text-[var(--text-primary)] font-mono',
             'placeholder:text-[var(--text-muted)]',
-            'transition-all duration-300',
-            'shadow-[0_0_15px_var(--color-primary-glow-low)]',
+            'transition-all duration-200',
             'focus:outline-none focus:border-[var(--color-primary)]',
             'focus:shadow-[0_0_20px_var(--color-primary-glow-mid)]',
             'focus:bg-[var(--color-primary-subtle)]'
@@ -288,39 +217,38 @@ const filteredSuggestions = suggestions.filter((s) => {
 
       {/* LISTA DE SUGERENCIAS */}
       {showSuggestions && filteredSuggestions.length > 0 && (
-  <div
-    className={cn(
-      'absolute top-full left-0 right-0 mt-2 z-[500]',
-      'max-h-80 overflow-y-auto',
-      'bg-[var(--bg-elevated)]',
-      'border border-[var(--border-color)]',
-      'rounded-lg overflow-hidden',
-      'shadow-lg shadow-[rgba(0,0,0,0.4)]',
-      'animate-fadeInUp'
-    )}
-  >
-    {filteredSuggestions.map((suggestion, index) => (
-      <button
-        key={suggestion}
-        onClick={() => {
-          handleChange(suggestion);
-          setShowSuggestions(false);
-        }}
-        className={cn(
-          'w-full text-left px-4 py-3',
-          'text-[var(--text-secondary)] font-mono text-sm',
-          'transition-colors duration-150',
-          'hover:bg-[var(--color-primary-subtle)]',
-          'hover:text-[var(--color-primary)]',
-          index === activeSuggestion &&
-          'bg-[var(--color-primary-subtle)]'
-        )}
-      >
-        {suggestion}
-      </button>
-    ))}
-  </div>
-)}
+        <div
+          className={cn(
+            'relative w-full mt-2',
+            'bg-[var(--bg-elevated)]',
+            'border border-[var(--border-color)]',
+            'rounded-lg overflow-hidden',
+            'shadow-lg shadow-[rgba(0,0,0,0.4)]',
+            'animate-fadeInUp'
+          )}
+        >
+          {filteredSuggestions.map((suggestion, index) => (
+            <button
+              key={suggestion}
+              onClick={() => {
+                handleChange(suggestion);
+                setShowSuggestions(false);
+              }}
+              className={cn(
+                'w-full text-left px-4 py-3',
+                'text-[var(--text-secondary)] font-mono text-sm',
+                'transition-colors duration-150',
+                'hover:bg-[var(--color-primary-subtle)]',
+                'hover:text-[var(--color-primary)]',
+                // Resaltar sugerencia activa
+                index === activeSuggestion && 'bg-[var(--color-primary-subtle)]'
+              )}
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
